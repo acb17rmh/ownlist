@@ -5,6 +5,7 @@ import * as mail from "./email";
 import { signupPage, embedPage, adminPage, messagePage, unsubscribePage, creditUrl } from "./html";
 import { EXTRA_FIELDS } from "./fields";
 import { fetchFeedItems, type FeedItem } from "./rss";
+import { emailDocument, renderFeedEmail } from "./newsletterTemplate";
 
 type Bindings = {
   DB: D1Database;
@@ -84,14 +85,6 @@ function complianceFooter(env: Bindings, unsub: string): string {
       <a href="${unsub}" style="color:#888">${escapeHtml(label)}</a>${address ? `<br>${escapeHtml(address)}` : ""}${
         creditInEmail(env) ? `<br>Powered by <a href="${escapeHtml(creditUrl("email", "footer"))}" style="color:#888">Ownlist</a>` : ""}
     </p>`;
-}
-
-// Wrap outgoing HTML in a minimal document with an explicit charset, unless
-// the author already pasted a complete document. Without this, mail clients
-// may guess the encoding and garble non-ASCII text (umlauts, accents, …).
-function emailDocument(html: string): string {
-  if (/<html[\s>]/i.test(html)) return html;
-  return `<!doctype html><html><head><meta charset="utf-8"></head><body>${html}</body></html>`;
 }
 
 // Fill merge tags in campaign HTML for one recipient.
@@ -184,7 +177,7 @@ async function drainOutbox(env: Bindings): Promise<void> {
     return {
       to: r.email,
       subject: c.subject,
-      html: emailDocument(applyMergeTags(c.base_url, c.body_html, r.unsub_token, r.email, r.name) +
+      html: emailDocument(applyMergeTags(c.base_url, c.body_html, r.unsub_token, r.email, r.name),
         complianceFooter(env, unsub)),
       headers: listHeaders(unsub),
     };
@@ -481,7 +474,7 @@ app.post("/api/send", async (c) => {
     await sendEmail(c.env, {
       to: testEmail,
       subject,
-      html: emailDocument(applyMergeTags(origin, html, t, testEmail) + complianceFooter(c.env, unsub)),
+      html: emailDocument(applyMergeTags(origin, html, t, testEmail), complianceFooter(c.env, unsub)),
       headers: listHeaders(unsub),
     });
     return c.json({ ok: true, test: true });
@@ -492,16 +485,6 @@ app.post("/api/send", async (c) => {
   const queued = await enqueueCampaign(c.env, origin, subject, html);
   return c.json({ ok: true, queued });
 });
-
-// Build the email body for one feed item. broadcast() appends the compliance
-// footer (unsubscribe link + postal address) per recipient.
-function postEmailHtml(item: FeedItem): string {
-  const text = (item.summary || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-  const excerpt = text ? `<p>${text.slice(0, 300)}${text.length > 300 ? "…" : ""}</p>` : "";
-  return `<h1>${item.title}</h1>
-    ${excerpt}
-    <p><a href="${item.link}">Read the full post →</a></p>`;
-}
 
 // Check the RSS feed and queue any new posts for delivery. Runs on the cron
 // schedule. Opt-in: does nothing unless RSS_AUTOSEND is "true" and a feed URL
@@ -537,7 +520,8 @@ async function runAutoSend(env: Bindings): Promise<void> {
 
   // Feeds are newest-first; queue oldest-first for chronological delivery.
   for (const item of fresh.reverse()) {
-    await enqueueCampaign(env, baseUrl, item.title || "New post", postEmailHtml(item));
+    const { subject, html } = renderFeedEmail(item);
+    await enqueueCampaign(env, baseUrl, subject, html);
     await markSeen(item.id);
   }
 }

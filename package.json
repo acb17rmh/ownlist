@@ -12,7 +12,8 @@
     "dev": "npm run seedLocalD1 && wrangler dev",
     "seedLocalD1": "wrangler d1 migrations apply DB --local",
     "test:e2e": "playwright test",
-    "test:e2e:codegen": "playwright codegen http://localhost:8787"
+    "test:e2e:codegen": "playwright codegen http://localhost:8787",
+    "test:email": "node --test tests/newsletterTemplate.test.mjs"
   },
   "cloudflare": {
     "label": "Ownlist",

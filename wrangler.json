@@ -1,0 +1,24 @@
+{
+  "name": "ownlist",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-10-08",
+  "upload_source_maps": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ownlist-db",
+      "database_id": "5da93a70-9369-45e8-bea7-ae5d5a01a7fb"
+    }
+  ],
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "vars": {
+    "FROM_NAME": "What Stayed With Me",
+    "FROM_EMAIL": "newsletter@whatstayedwith.me",
+    "DOUBLE_OPT_IN": "false",
+    "SEND_BATCH": "40",
+    "SHOW_CREDIT": "true"
+  }
+}

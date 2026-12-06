@@ -3,7 +3,9 @@
   "main": "src/index.ts",
   "compatibility_date": "2025-10-08",
   "upload_source_maps": true,
-  "observability": { "enabled": true },
+  "observability": {
+    "enabled": true
+  },
   "d1_databases": [
     {
       "binding": "DB",
@@ -12,13 +14,18 @@
     }
   ],
   "triggers": {
-    "crons": ["* * * * *"]
+    "crons": [
+      "* * * * *"
+    ]
   },
   "vars": {
     "FROM_NAME": "What Stayed With Me",
     "FROM_EMAIL": "newsletter@whatstayedwith.me",
     "DOUBLE_OPT_IN": "false",
     "SEND_BATCH": "40",
-    "SHOW_CREDIT": "true"
+    "SHOW_CREDIT": "true",
+    "RSS_AUTOSEND": "true",
+    "RSS_FEED_URL": "https://whatstayedwith.me/atom.xml",
+    "PUBLIC_URL": "https://ownlist.rhindes71-a52.workers.dev"
   }
 }
